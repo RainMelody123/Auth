@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rain Auth Hash Tool</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, sans-serif; background: #f6f8fb; color: #202124; }
+    main { width: min(92vw, 560px); background: #fff; border-radius: 24px; padding: 28px; box-shadow: 0 16px 50px rgba(0,0,0,.08); }
+    label { display: block; margin-top: 14px; font-size: 14px; color: #5f6368; }
+    input, textarea { width: 100%; box-sizing: border-box; border: 1px solid #dadce0; border-radius: 12px; padding: 11px 12px; font: inherit; }
+    button { margin-top: 16px; border: 0; border-radius: 12px; padding: 11px 18px; background: #1a73e8; color: white; font-weight: 600; }
+    textarea { min-height: 120px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Rain Auth Hash Tool</h1>
+  <p>客户端算法是 <code>SHA-256(salt + ":" + password)</code>。生成后把 salt 和 passwordHash 填进 auth.json。</p>
+  <label>Username</label>
+  <input id="username" value="NewUser" />
+  <label>Salt</label>
+  <input id="salt" />
+  <label>Password</label>
+  <input id="password" type="password" />
+  <button onclick="generate()">Generate</button>
+  <label>auth.json user entry</label>
+  <textarea id="out" readonly></textarea>
+</main>
+<script>
+const enc = new TextEncoder();
+function hex(buffer) {
+  return [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function randomSalt() {
+  const a = new Uint8Array(16);
+  crypto.getRandomValues(a);
+  return [...a].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+document.getElementById('salt').value = randomSalt();
+async function generate() {
+  const username = document.getElementById('username').value.trim();
+  const salt = document.getElementById('salt').value.trim();
+  const password = document.getElementById('password').value;
+  const hash = hex(await crypto.subtle.digest('SHA-256', enc.encode(`${salt}:${password}`)));
+  document.getElementById('out').value = JSON.stringify({
+    username,
+    salt,
+    passwordHash: hash,
+    enabled: true,
+    title: `Welcome ${username}`,
+    subtitle: 'welcome to use Rain'
+  }, null, 2);
+}
+</script>
+</body>
+</html>
